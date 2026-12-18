@@ -1,6 +1,11 @@
 package id.ac.upb.asetpinjam.jadwal;
 
+import id.ac.upb.asetpinjam.exception.KuotaHabisException;
+import id.ac.upb.asetpinjam.exception.PeminjamanBentrokException;
+import id.ac.upb.asetpinjam.model.JenisAset;
+import id.ac.upb.asetpinjam.model.Peminjam;
 import id.ac.upb.asetpinjam.model.Peminjaman;
+import id.ac.upb.asetpinjam.model.StatusPeminjaman;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -30,7 +35,6 @@ public class JadwalPeminjaman {
         return daftar;
     }
 
-    /** Menambah apa adanya tanpa pemeriksaan. */
     public void tambah(Peminjaman p) {
         daftar.add(p);
     }
@@ -46,11 +50,15 @@ public class JadwalPeminjaman {
             boolean asetSama = lama.getAset().getKode().equals(baru.getAset().getKode());
             boolean tumpangTindih = baru.getMulai().isBefore(lama.getSelesai())
                     && lama.getMulai().isBefore(baru.getSelesai());
-            if (asetSama && tumpangTindih) {
+            if (asetSama && menempatiJadwal(lama) && tumpangTindih) {
                 return true;
             }
         }
         return false;
+    }
+
+    private boolean menempatiJadwal(Peminjaman p) {
+        return p.getStatus() != StatusPeminjaman.DITOLAK && p.getStatus() != StatusPeminjaman.DIBATALKAN;
     }
 
     /** Semua peminjaman, diurutkan menaik menurut waktu mulai. */
@@ -80,6 +88,27 @@ public class JadwalPeminjaman {
      * aktif (status DISETUJUI atau DIPINJAM) dan mengajukan laptop lagi: KuotaHabisException.
      */
     public void ajukan(Peminjaman baru) {
-        throw new UnsupportedOperationException("TODO minggu 9: ajukan");
+        if (bentrok(baru)) {
+            throw new PeminjamanBentrokException(baru.getAset().getKode());
+        }
+        if (baru.getAset().getJenis() == JenisAset.LAPTOP
+                && laptopAktif(baru.getPeminjam()) >= kuotaLaptop) {
+            throw new KuotaHabisException(baru.getPeminjam().id(), kuotaLaptop);
+        }
+        daftar.add(baru);
+    }
+
+    private int laptopAktif(Peminjam peminjam) {
+        int jumlah = 0;
+        for (Peminjaman p : daftar) {
+            boolean milikPeminjam = p.getPeminjam().id().equals(peminjam.id());
+            boolean laptop = p.getAset().getJenis() == JenisAset.LAPTOP;
+            boolean aktif = p.getStatus() == StatusPeminjaman.DISETUJUI
+                    || p.getStatus() == StatusPeminjaman.DIPINJAM;
+            if (milikPeminjam && laptop && aktif) {
+                jumlah++;
+            }
+        }
+        return jumlah;
     }
 }

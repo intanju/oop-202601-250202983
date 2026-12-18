@@ -60,10 +60,10 @@ Format tiap entri:
 
 ### A-07: Status Ditolak/Dibatalkan terhadap Jadwal dan Kuota
 - Pertanyaan: Apakah peminjaman berstatus DITOLAK atau DIBATALKAN masih menempati jadwal? Apakah DIAJUKAN dihitung dalam kuota?
-- Keputusan: (isi)
-- Alasan: (isi)
-- Dampak ke kode: (isi)
-- Tes yang membuktikan: (isi)
+- Keputusan: DITOLAK dan DIBATALKAN tidak menempati jadwal, jadi tidak membuat peminjaman lain bentrok. DIAJUKAN tetap menempati jadwal tetapi tidak dihitung dalam kuota laptop. Kuota hanya menghitung DISETUJUI dan DIPINJAM.
+- Alasan: Peminjaman yang ditolak atau dibatalkan tidak akan terjadi, jadi tidak boleh memblokir aset. DIAJUKAN tetap menempati jadwal agar tidak ada dua pengajuan pada waktu yang sama, tetapi belum disetujui sehingga belum memakai jatah kuota, sesuai aturan bisnis.
+- Dampak ke kode: `JadwalPeminjaman.bentrok` (mengabaikan DITOLAK dan DIBATALKAN) dan `JadwalPeminjaman.ajukan` (hanya menghitung DISETUJUI dan DIPINJAM).
+- Tes yang membuktikan: `mahasiswa/StatusKuotaTest.java`
 
 
 ## Asumsi lain
@@ -74,11 +74,11 @@ Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubah
 - Keputusan: Ya, menggunakan fungsi `trim()` untuk menghilangkan spasi yang tidak disengaja pada awal atau akhir input, sementara untuk pengecekan kekosongan data tetap menggunakan method `isBlank()`.
 - Alasan: untuk menghindari ketidaksesuaian data akibat kesalahan pengetikan, seperti adanya spasi berlebih.
 - Dampak ke kode: Penambahan fungsi trim pada konstruktor Aset dan setter setNama, serta konstruktor Laptop dan AlatLab
-- Tes yang membuktikan: `core/src/test/java/id/ac/upb/asetpinjam/Minggu02AsetTest.java`.
+- Tes yang membuktikan: `mahasiswa/NormalisasiTest.java`.
 
 ### AL-02: Rumus Denda Progresif
 - Pertanyaan: Bagaimana denda progresif dihitung agar makin berat bila makin lama terlambat?
 - Keputusan: Denda dasar (flat) ditambah persentase bertingkat: hari 1-2 tambahan 0%, hari 3-5 tambahan 15%, hari 6-10 tambahan 30%, hari 11 ke atas tambahan 60%.
 - Alasan: Ada masa tenggang 2 hari, lalu tambahan naik per tingkat sehingga keterlambatan lama terasa lebih berat.
 - Dampak ke kode: `DendaProgresif.hitung`
-- Tes yang membuktikan: `core/src/test/java/id/ac/upb/asetpinjam/Minggu05AbstraksiTest.java`
+- Tes yang membuktikan: `mahasiswa/DendaProgresifTest.java` dan `Minggu05AbstraksiTest.dendaProgresifMemenuhiSyaratMinimal`
